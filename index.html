@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cycle</title>
+<meta name="claude:search" content="A private menstrual cycle tracker calendar that runs on one phone. Tap days to log flow, quick notes such as symptoms, and free-text notes, see color-coded period, predicted period and estimated fertile days, and review past cycle lengths. Similar to a period tracker app, with backup to Notes and an optional passcode.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Cycle">
+<meta name="theme-color" content="#fbf6f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171214" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+/* VOICE: quiet, tender, private — few hues, lots of air.
+   IDEA: a pocket diary calendar; the month grid is the whole app.
+   PICTURE: the month itself, days filled in berry and teal.
+   COLOUR and TYPE: warm white, berry for flow, teal for fertile; iPhone system font (no outside requests).
+   LAYOUT: status card, month grid, legend; tab bar pinned to the bottom. */
+:root{color-scheme:light dark;--bg:light-dark(#fbf6f4,#171214);--card:light-dark(#fff,#221a1d);--ink:light-dark(#2a1d22,#f3e9ec);--mut:light-dark(#7d6a70,#a8959b);--line:light-dark(#ecdfe3,#3a2d32);--red:light-dark(#b8325a,#e0577f);--fer:light-dark(#2f8f8a,#4fb8b1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(84px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+main{max-width:560px;margin:0 auto;padding:12px 16px}
+h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.btn{padding:0 16px;background:var(--card);border:1px solid var(--line);font-weight:600}
+.pri{background:var(--red);color:#fff;border-color:transparent}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
+.mut{color:var(--mut)}.sm{font-size:13px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;padding:6px 2px 14px}
+.top h1{font-size:22px}
+.hero{display:grid;gap:4px}
+.hero .lab{font-size:13px;color:var(--mut);font-weight:600}
+.hero .big{font-size:44px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+.hero .big.red{color:var(--red)}
+.hero .sub{font-size:16px}
+.hero .fert{font-size:14px;color:var(--fer);font-weight:600}
+.hero .act{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+</style>
+<section id="v-home">
+  <div class="top"><h1>Cycle</h1><span class="mut sm">Saved only on this phone</span></div>
+  <div class="card hero" id="hero"></div>
+
+<style>
+.cal{margin-top:14px;padding:14px 10px 12px}
+.mh{display:flex;align-items:center;justify-content:space-between;padding:0 4px 8px}
+.mh h2{font-size:19px}
+.mh .nav{display:flex;gap:2px}
+.mh .nav button{width:44px;font-size:22px;color:var(--red)}
+.mh .nav .tdy{width:auto;padding:0 10px;font-size:14px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wd{text-align:center;font-size:12px;color:var(--mut);font-weight:600;padding-bottom:4px}
+.d{position:relative;aspect-ratio:1;min-height:0;border-radius:50%;display:grid;place-items:center;font-size:16px;font-variant-numeric:tabular-nums;border:2px solid transparent;width:100%;padding:0}
+.d.fu{color:var(--mut)}
+.d.f1{background:color-mix(in srgb,var(--red) 30%,transparent);color:var(--ink)}
+.d.f2{background:color-mix(in srgb,var(--red) 68%,transparent);color:#fff}
+.d.f3{background:var(--red);color:#fff}
+.d.pp{border:2px dashed color-mix(in srgb,var(--red) 75%,transparent)}
+.d.fe{background:color-mix(in srgb,var(--fer) 16%,transparent)}
+.d.ov{background:color-mix(in srgb,var(--fer) 16%,transparent);border:2px solid var(--fer)}
+.d.td span{font-weight:800;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
+.d i{position:absolute;bottom:12%;left:50%;width:5px;height:5px;border-radius:50%;transform:translateX(-50%)}
+.d i.s{background:var(--red)}
+.d i.n{background:var(--mut);bottom:auto;top:10%;left:auto;right:12%;transform:none;width:4px;height:4px}
+.d i.s+i.n{}
+.leg{display:flex;flex-wrap:wrap;gap:8px 14px;padding:12px 6px 0;font-size:13px;color:var(--mut)}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg b{width:14px;height:14px;border-radius:50%;display:inline-block}
+.disc{margin:14px 4px 0;font-size:13px;color:var(--mut)}
+</style>
+  <div class="card cal">
+    <div class="mh"><h2 id="mTitle"></h2><div class="nav"><button id="prev" aria-label="Previous month">‹</button><button class="tdy" id="goToday">Today</button><button id="next" aria-label="Next month">›</button></div></div>
+    <div class="grid" id="grid"></div>
+    <div class="leg">
+      <span><b style="background:var(--red)"></b>Period</span>
+      <span><b style="border:2px dashed var(--red)"></b>Predicted</span>
+      <span><b style="background:color-mix(in srgb,var(--fer) 22%,transparent)"></b>Fertile (est.)</span>
+      <span><b style="border:2px solid var(--fer)"></b>Ovulation (est.)</span>
+      <span><b style="width:6px;height:6px;background:var(--red)"></b>Spotting</span>
+      <span><b style="width:5px;height:5px;background:var(--mut)"></b>Has notes</span>
+    </div>
+  </div>
+  <p class="disc">Predictions are estimates from past cycles. They are not reliable enough to prevent or plan pregnancy.</p>
+</section>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.tile{padding:14px 12px}
+.tile b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile small{font-size:13px;color:var(--mut)}
+.hl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.hl li{padding:14px 16px}
+.hl .r1{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.hl .r1 b{white-space:nowrap}
+.bar{height:8px;border-radius:4px;background:var(--line);margin-top:10px;overflow:hidden;display:flex}
+.bar i{background:var(--red)}
+.empty{text-align:center;padding:28px 18px;color:var(--mut)}
+</style>
+<section id="v-hist" hidden>
+  <div class="top"><h1>History</h1></div>
+  <div class="tiles" id="tiles"></div>
+  <ul class="hl" id="hlist"></ul>
+</section>
+
+<style>
+.set{display:grid;gap:12px}
+.set h3{font-size:17px;margin-bottom:4px}
+.set p{margin:0 0 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 130px}
+input[type=password],input[type=number],textarea{width:100%;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);min-height:44px}
+textarea{min-height:90px;resize:vertical}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.danger{color:var(--red)}
+</style>
+<section id="v-set" hidden>
+  <div class="top"><h1>Settings</h1></div>
+  <div class="set">
+    <div class="card">
+      <h3>Backup to Notes</h3>
+      <p class="mut sm">Makes a text copy of all entries. Share it to Notes (or copy and paste it there). Do this every month or two.</p>
+      <div class="row"><button class="btn pri" id="bkShare">Share backup</button><button class="btn" id="bkCopy">Copy backup</button></div>
+      <textarea id="bkText" readonly hidden aria-label="Backup text"></textarea>
+    </div>
+    <div class="card">
+      <h3>Restore from backup</h3>
+      <p class="mut sm">Paste a backup from Notes. This replaces what's on this phone now.</p>
+      <textarea id="rsText" placeholder="Paste backup here"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn" id="rsBtn">Restore</button></div>
+    </div>
+    <div class="card">
+      <h3>Passcode</h3>
+      <p class="mut sm" id="pinState"></p>
+      <div class="row"><input type="password" inputmode="numeric" maxlength="8" id="pin1" placeholder="New passcode (4–8 digits)" autocomplete="off"><input type="password" inputmode="numeric" maxlength="8" id="pin2" placeholder="Repeat it" autocomplete="off"></div>
+      <div class="row" style="margin-top:8px"><button class="btn pri" id="pinSave">Set passcode</button><button class="btn" id="pinOff">Turn off</button></div>
+      <p class="mut sm" style="margin-top:8px">The passcode hides the app from others who pick up the phone. If it's forgotten, the data can't be opened, so keep a backup in Notes.</p>
+    </div>
+    <div class="card">
+      <h3>Typical lengths</h3>
+      <p class="mut sm">Used for predictions until at least one full cycle is logged.</p>
+      <div class="row"><label class="f">Cycle (days)<input type="number" id="dCyc" min="18" max="45"></label><label class="f">Period (days)<input type="number" id="dPer" min="2" max="10"></label></div>
+    </div>
+    <div class="card">
+      <h3>Data</h3>
+      <div class="row"><button class="btn" id="demo">Load sample data</button><button class="btn danger" id="wipe">Erase all data</button></div>
+      <p class="mut sm" style="margin-top:8px">Nothing in this app is ever sent anywhere. All entries stay on this phone.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.tabs button{flex:1;max-width:180px;font-size:13px;font-weight:600;color:var(--mut);display:grid;place-items:center;gap:2px;padding:4px 0}
+.tabs button[aria-selected=true]{color:var(--red)}
+.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ovl{position:fixed;inset:0;background:rgba(20,10,14,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sh{background:var(--card);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:14px;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.sh h3{font-size:20px}
+.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.seg button{border:1px solid var(--line);font-size:13px;font-weight:600;padding:0 2px}
+.seg button[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
+.seg button:disabled{opacity:.4}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);border-radius:999px;padding:0 14px;font-size:14px;min-height:40px}
+.chips button[aria-pressed=true]{background:color-mix(in srgb,var(--red) 14%,transparent);border-color:var(--red);color:var(--red);font-weight:600}
+.sh{max-height:92vh;overflow-y:auto}
+.lock{position:fixed;inset:0;background:var(--bg);z-index:30;display:grid;place-items:center;padding:24px}
+.lock .card{width:100%;max-width:340px;display:grid;gap:12px;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;max-width:90vw}
+</style>
+<nav class="tabs" role="tablist">
+  <button role="tab" data-v="home" aria-selected="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</button>
+  <button role="tab" data-v="hist" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg>History</button>
+  <button role="tab" data-v="set" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Settings</button>
+</nav>
+
+<div class="ovl" id="sheet" hidden>
+  <div class="sh" role="dialog" aria-modal="true" aria-labelledby="shT">
+    <h3 id="shT"></h3>
+    <div><div class="mut sm" style="margin-bottom:6px">Flow</div>
+    <div class="seg" id="seg">
+      <button data-f="">None</button><button data-f="spotting">Spotting</button><button data-f="light">Light</button><button data-f="medium">Medium</button><button data-f="heavy">Heavy</button>
+    </div></div>
+    <div><div class="mut sm" style="margin-bottom:6px">Quick notes</div><div class="chips" id="chips"></div></div>
+    <label class="f">Other notes<textarea id="note" maxlength="500"></textarea></label>
+    <div class="row"><button class="btn" id="shCancel">Cancel</button><button class="btn pri" id="shSave">Save</button></div>
+  </div>
+</div>
+
+<div class="lock" id="lock" hidden>
+  <div class="card">
+    <h2>Cycle</h2>
+    <p class="mut sm" style="margin:0">Enter passcode</p>
+    <input type="password" inputmode="numeric" maxlength="8" id="lockIn" autocomplete="off" aria-label="Passcode">
+    <button class="btn pri" id="lockGo">Unlock</button>
+    <p class="mut sm" id="lockMsg" style="margin:0"></p>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const K='cycle.data.v1', FL=['light','medium','heavy'];
+const TAGS=['Cramps','Headache','Migraine','Bloating','Tired','Moody','Anxious','Tender breasts','Acne','Cravings','Back pain','Nausea','Sex'];
+const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const $=s=>document.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const add=(k,n)=>{const d=parse(k);d.setDate(d.getDate()+n);return key(d)};
+const diff=(a,b)=>Math.round((parse(a)-parse(b))/864e5);
+const today=()=>key(new Date());
+const fmt=k=>{const d=parse(k);return MON[d.getMonth()].slice(0,3)+' '+d.getDate()};
+const fmtY=k=>fmt(k)+', '+parse(k).getFullYear();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pl=(n,w)=>n+' '+w+(n===1?'':'s');
+
+const blank=()=>({v:1,days:{},set:{cyc:28,per:5,pin:null}});
+function load(){try{const r=localStorage.getItem(K);if(r){const o=JSON.parse(r);const b=blank();return{v:1,days:o.days||{},set:Object.assign(b.set,o.set||{})}}}catch(e){}return blank()}
+let S=load();
+function save(){try{localStorage.setItem(K,JSON.stringify(S));return true}catch(e){toast('Could not save on this device');return false}}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
+
+function periods(){
+  const ks=Object.keys(S.days).filter(k=>FL.includes(S.days[k].flow)).sort(),out=[];
+  for(const k of ks){const c=out[out.length-1];if(c&&diff(k,c.end)<=2)c.end=k;else out.push({start:k,end:k})}
+  out.forEach(p=>p.len=diff(p.end,p.start)+1);return out;
+}
+const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0;
+function stats(){
+  const P=periods(),t=today(),cyc=[];
+  for(let i=1;i<P.length;i++){const l=diff(P[i].start,P[i-1].start);if(l>=15&&l<=60)cyc.push(l)}
+  const rc=cyc.slice(-6),done=P.filter(p=>diff(t,p.end)>=2);
+  const C=avg(rc)||S.set.cyc,L=avg(done.slice(-6).map(p=>p.len))||S.set.per;
+  const pred={};let next=null,late=0;
+  if(P.length){
+    const last=P[P.length-1];next=add(last.start,C);late=diff(t,next);
+    const base=late>0?t:next,mk=(k,f)=>{if(k>last.end)(pred[k]=pred[k]||{})[f]=1};
+    for(let i=0;i<3;i++){const s=add(base,i*C);for(let j=0;j<L;j++)mk(add(s,j),'pp');const ov=add(s,-14);mk(ov,'ov');for(let j=-5;j<=1;j++)if(j)mk(add(ov,j),'fe')}
+  }
+  return{P,cyc,C,L,pred,next,late,nC:rc.length};
+}
+
+let view=today().slice(0,8)+'01';
+function renderHome(){
+  const st=stats(),t=today(),h=$('#hero');
+  if(!st.P.length){
+    h.innerHTML='<span class="lab">Welcome</span><div class="big">Start here</div><div class="sub">Tap the first day of the most recent period on the calendar, or use the button below. Predictions appear right away and get better with each cycle logged.</div><div class="act"><button class="btn pri" id="hLog">Log a period</button><button class="btn" id="hDemo">Try sample data</button></div>';
+    $('#hLog').onclick=()=>openSheet(t,'medium');$('#hDemo').onclick=demo;
+  }else{
+    const last=st.P[st.P.length-1],cd=diff(t,last.start)+1,inP=(t>=last.start&&t<=last.end)||FL.includes((S.days[t]||{}).flow);
+    let sub=st.late>0?`Period expected ${pl(st.late,'day')} ago (${fmt(st.next)})`:st.late===0?'Period expected today':`Next period in ${pl(-st.late,'day')} · ${fmt(st.next)}`;
+    if(inP)sub=`Started ${fmt(last.start)} · usually lasts about ${pl(st.L,'day')}`;
+    const p=st.pred[t]||{},ov=add(st.next,-14);
+    let fe=p.ov?'Estimated ovulation day':p.fe?'In the estimated fertile window':ov>=t&&!inP?`Estimated fertile window ${fmt(add(ov,-5))} – ${fmt(add(ov,1))}`:'';
+    const logged=S.days[t]&&S.days[t].flow;
+    h.innerHTML=`<span class="lab">${inP?'Period':'Cycle day'}</span><div class="big${inP?' red':''}">Day ${cd}</div><div class="sub">${sub}</div>${fe?`<div class="fert">${fe}</div>`:''}<div class="act"><button class="btn pri" id="hLog">${logged?'Edit today':'Period started today'}</button><button class="btn" id="hNote">Add a note</button></div>`;
+    $('#hLog').onclick=()=>openSheet(t,logged?null:'medium');$('#hNote').onclick=()=>openSheet(t);
+  }
+  const v=parse(view),y=v.getFullYear(),m=v.getMonth(),n=new Date(y,m+1,0).getDate(),off=v.getDay();
+  $('#mTitle').textContent=MON[m]+' '+y;
+  let g=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<div class="wd">${d[0]}</div>`).join('')+'<div></div>'.repeat(off);
+  for(let i=1;i<=n;i++){
+    const k=key(new Date(y,m,i)),e=S.days[k]||{},p=st.pred[k]||{},c=['d'];
+    const fi=FL.indexOf(e.flow);
+    if(fi>=0)c.push('f'+(fi+1));else{if(p.pp)c.push('pp');if(p.ov)c.push('ov');else if(p.fe)c.push('fe')}
+    if(k===t)c.push('td');if(k>t)c.push('fu');
+    g+=`<button class="${c.join(' ')}" data-k="${k}" aria-label="${fmtY(k)}${e.flow?', '+e.flow:''}"><span>${i}</span>${e.flow==='spotting'?'<i class="s"></i>':''}${e.note||(e.tags&&e.tags.length)?'<i class="n"></i>':''}</button>`;
+  }
+  $('#grid').innerHTML=g;
+}
+$('#grid').onclick=e=>{const b=e.target.closest('[data-k]');if(b)openSheet(b.dataset.k)};
+const mv=d=>{const v=parse(view);v.setMonth(v.getMonth()+d);view=key(v);renderHome()};
+$('#prev').onclick=()=>mv(-1);$('#next').onclick=()=>mv(1);
+$('#goToday').onclick=()=>{view=today().slice(0,8)+'01';renderHome()};
+
+let shK=null,shF='';
+function openSheet(k,preset){
+  shK=k;const e=S.days[k]||{};shF=preset!=null?preset:(e.flow||'');
+  $('#shT').textContent=parse(k).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+  $('#note').value=e.note||'';
+  const tg=e.tags||[];$('#chips').innerHTML=TAGS.map(x=>`<button data-t="${x}" aria-pressed="${tg.includes(x)}">${x}</button>`).join('');
+  const fut=k>today();
+  for(const b of $('#seg').children){b.setAttribute('aria-pressed',b.dataset.f===shF);b.disabled=fut&&b.dataset.f!==''}
+  $('#sheet').hidden=false;
+}
+$('#seg').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;shF=b.dataset.f;for(const x of $('#seg').children)x.setAttribute('aria-pressed',x===b)};
+$('#chips').onclick=e=>{const b=e.target.closest('button');if(b)b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')};
+const closeSheet=()=>{$('#sheet').hidden=true};
+$('#shCancel').onclick=closeSheet;
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
+$('#shSave').onclick=()=>{
+  const note=$('#note').value.trim();
+  const tags=[...$('#chips').children].filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.dataset.t);
+  if(!shF&&!note&&!tags.length)delete S.days[shK];else S.days[shK]={flow:shF,note,tags};
+  save();closeSheet();renderAll();
+};
+
+function renderHist(){
+  const st=stats(),t=today(),P=st.P;
+  $('#tiles').innerHTML=`<div class="card tile"><b>${st.C}</b><small>avg cycle (days)</small></div><div class="card tile"><b>${st.L}</b><small>avg period (days)</small></div><div class="card tile"><b>${P.length}</b><small>periods logged</small></div>`;
+  if(!P.length){$('#hlist').innerHTML='<li class="card empty">No periods logged yet. Past cycles will be listed here.</li>';return}
+  let h='';
+  for(let i=P.length-1;i>=0;i--){
+    const p=P[i],nx=P[i+1],cl=nx?diff(nx.start,p.start):null,span=cl||diff(t,p.start)+1;
+    h+=`<li class="card"><div class="r1"><b>${fmtY(p.start)}</b><span class="mut">${nx?'Cycle '+pl(cl,'day'):'Current · day '+span}</span></div><div class="mut sm">Period ${pl(p.len,'day')} · ${fmt(p.start)} – ${fmt(p.end)}</div><div class="bar"><i style="width:${Math.min(100,p.len/45*100)}%"></i><span style="width:${Math.min(100,(span-p.len)/45*100)}%;background:color-mix(in srgb,var(--fer) 30%,transparent)"></span></div></li>`;
+  }
+  $('#hlist').innerHTML=h;
+}
+
+function renderSet(){
+  $('#pinState').textContent=S.set.pin?'A passcode is on. It is asked for every time the app is opened.':'No passcode is set.';
+  $('#pinOff').hidden=!S.set.pin;$('#pinSave').textContent=S.set.pin?'Change passcode':'Set passcode';
+  $('#dCyc').value=S.set.cyc;$('#dPer').value=S.set.per;
+}
+const clampSet=(id,f,lo,hi)=>{$(id).onchange=e=>{const v=Math.round(+e.target.value);if(v>=lo&&v<=hi){S.set[f]=v;save();renderAll()}else{toast(`Enter ${lo}–${hi}`);renderSet()}}};
+clampSet('#dCyc','cyc',18,45);clampSet('#dPer','per',2,10);
+
+const bkText=()=>'CYCLE BACKUP '+today()+'\n'+JSON.stringify({v:1,days:S.days,cyc:S.set.cyc,per:S.set.per});
+function showBk(){const ta=$('#bkText');ta.value=bkText();ta.hidden=false;ta.focus();ta.select();toast('Select all and copy, then paste into Notes')}
+async function copyBk(){try{await navigator.clipboard.writeText(bkText());toast('Copied. Paste it into a note.')}catch(e){showBk()}}
+$('#bkCopy').onclick=copyBk;
+$('#bkShare').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'Cycle backup',text:bkText()});return}catch(e){if(e&&e.name==='AbortError')return}}copyBk()};
+
+let rsArm=false;
+$('#rsBtn').onclick=()=>{
+  const raw=$('#rsText').value,i=raw.indexOf('{');let o;
+  try{o=JSON.parse(raw.slice(i,raw.lastIndexOf('}')+1))}catch(e){toast("That doesn't look like a Cycle backup");return}
+  const ok=o&&o.days&&typeof o.days==='object'&&Object.keys(o.days).every(k=>/^\d{4}-\d\d-\d\d$/.test(k));
+  if(!ok){toast("That doesn't look like a Cycle backup");return}
+  if(!rsArm){rsArm=true;$('#rsBtn').textContent='Tap again to replace current data';$('#rsBtn').classList.add('pri');return}
+  const days={};for(const[k,v]of Object.entries(o.days))days[k]={flow:['spotting',...FL].includes(v.flow)?v.flow:'',note:String(v.note||'').slice(0,500),tags:Array.isArray(v.tags)?v.tags.filter(x=>TAGS.includes(x)):[]};
+  S.days=days;if(o.cyc)S.set.cyc=o.cyc;if(o.per)S.set.per=o.per;save();
+  rsArm=false;$('#rsBtn').textContent='Restore';$('#rsBtn').classList.remove('pri');$('#rsText').value='';
+  toast('Restored '+pl(Object.keys(days).length,'day'));renderAll();
+};
+
+async function hash(s){
+  try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('cycle:'+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+  catch(e){let x=5381;for(const c of 'cycle:'+s)x=((x*33)^c.charCodeAt(0))>>>0;return 'f'+x}
+}
+$('#pinSave').onclick=async()=>{
+  const a=$('#pin1').value,b=$('#pin2').value;
+  if(!/^\d{4,8}$/.test(a)){toast('Use 4 to 8 digits');return}
+  if(a!==b){toast("The two passcodes don't match");return}
+  S.set.pin=await hash(a);save();$('#pin1').value=$('#pin2').value='';toast('Passcode set');renderSet();
+};
+$('#pinOff').onclick=()=>{S.set.pin=null;save();toast('Passcode turned off');renderSet()};
+function lock(){if(!S.set.pin)return;closeSheet();$('#lockIn').value='';$('#lockMsg').textContent='';$('#lock').hidden=false}
+async function unlock(){if(await hash($('#lockIn').value)===S.set.pin){$('#lock').hidden=true;renderAll()}else{$('#lockMsg').textContent='Wrong passcode';$('#lockIn').value=''}}
+$('#lockGo').onclick=unlock;$('#lockIn').onkeydown=e=>{if(e.key==='Enter')unlock()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)lock()});
+
+let wArm=false;
+$('#wipe').onclick=()=>{
+  if(!wArm){wArm=true;$('#wipe').textContent='Tap again to erase everything';return}
+  S=blank();save();wArm=false;$('#wipe').textContent='Erase all data';toast('All data erased');renderAll();
+};
+function demo(){
+  if(Object.keys(S.days).length){toast('Erase current data first to load the sample');return}
+  const lens=[29,27,30,28,27,29,28],pers=[5,4,6,5,5,4,5];let s=add(today(),-11);
+  const starts=[s];for(let i=0;i<lens.length-1;i++){s=add(s,-lens[i]);starts.push(s)}
+  starts.forEach((st,i)=>{const L=pers[i];for(let j=0;j<L;j++)S.days[add(st,j)]={flow:j===0||j===2?'medium':j===1?'heavy':'light',note:''}});
+  S.days[add(starts[0],1)].tags=['Cramps','Tired'];S.days[add(starts[0],1)].note='Took ibuprofen';S.days[add(starts[1],-1)]={flow:'spotting',note:''};
+  save();toast('Sample data loaded');renderAll();
+}
+$('#demo').onclick=demo;
+
+function show(v){for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',b.dataset.v===v);for(const x of['home','hist','set'])$('#v-'+x).hidden=x!==v;window.scrollTo(0,0)}
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
+
+function renderAll(){renderHome();renderHist();renderSet()}
+renderAll();lock();
+let lastDay=today();setInterval(()=>{if(today()!==lastDay){lastDay=today();renderAll()}},60000);
+
+if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+}
+</script>
+</body>
+</html>
